@@ -54,11 +54,14 @@ The frontend uses `http://localhost:3000` and expects the API at `http://localho
 
 ## Docker Compose
 
-Create `Back/.env` from `Back/.env.example`, then start the stack:
+Create a root `.env` from the root example, then start the stack:
 
 ```powershell
+Copy-Item .env.example .env
 docker compose up --build
 ```
+
+Fill in the required secrets in `.env` before starting. Docker Compose loads this root file for both application containers. It overrides `MONGO_URI` inside the API container to connect to the Compose MongoDB replica set; `MONGO_URI` in the root file is for local backend development.
 
 Docker starts:
 
