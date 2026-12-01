@@ -185,7 +185,11 @@ app.use("/api/sellers", require("./Routers/sellerRoutes"));
 app.use("/api/superadmin", require("./Routers/superAdminRoutes"));
 app.use("/api/testimonials", require("./Routers/TestimoialRoutes"));
 app.use("/api/upload", require("./Routers/uploadRoutes"));
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+app.get('/api-docs/swagger.json', (req, res) => res.json(specs));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
+    customSiteTitle: 'Premium E-Commerce API Documentation',
+    customCss: '.swagger-ui .topbar { display: none }',
+}));
 app.use(notfound);
 app.use(errorhandler);
 

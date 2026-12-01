@@ -1,159 +1,145 @@
-# Premium Amazon-Inspired MERN eCommerce Marketplace
+# Premium E-Commerce Marketplace
 
-A highly scalable, secure, and production-ready eCommerce marketplace built on the MERN stack (MongoDB, Express, Next.js, Node.js). Engineered with a luxury design system, dynamic animations, and enterprise-level security.
+A full-stack MERN marketplace with Next.js, Express, MongoDB, Socket.IO, Stripe-ready payments, seller management, loyalty, inventory, analytics, and administrative tools.
 
----
+## Repository layout
 
-## 🎯 Architecture & Tech Stack
+| Path | Purpose |
+| --- | --- |
+| `Back/` | Express API, Mongoose models, Swagger, email, uploads, and Socket.IO |
+| `front/` | Next.js web application |
+| `docker-compose.yml` | MongoDB, Redis, API, and frontend containers |
 
-This project is divided into two primary workspaces:
-1. **Backend Server (`/Back`)**: Node.js Express server with Mongoose ODM, JWT authentication, and automated email dispatch.
-2. **Frontend Client (`/front`)**: Next.js App Router, Tailwind CSS v4 styling, Redux Toolkit for local/global state management, and RTK Query for backend API calls.
+## Requirements
 
-### Core Technologies
-- **Backend**: Express v5, MongoDB & Mongoose, Winston Logging, Nodemailer SMTP, Stripe API, Socket.io, PDFKit.
-- **Frontend**: Next.js v16, React v19, Tailwind CSS v4, Framer Motion, Lucide Icons, Recharts.
-- **State Management**: Redux Toolkit & RTK Query.
+- Node.js 20+
+- npm 10+
+- MongoDB 7+ or a MongoDB Atlas connection
+- Docker Desktop with Compose v2 for containerized setup
+- Optional: Cloudinary, SMTP email, and payment webhook credentials
 
----
+## Local development
 
-## 🧠 Backend Enhancements & Security Audit
+### 1. Configure the backend
 
-During a deep system audit and quality engineering phase, the following enhancements were implemented:
-
-1. **Email Service Refactoring**: Fixed a critical parameter mismatch in `sendEmail.js` to support both object arguments `{ email, subject, html }` and positional arguments `(useremail, subject, htmlTemplet)`.
-2. **Verified Purchases Enforcement**: Enforced that product reviews are restricted *only* to verified buyers who have purchased the item and had it successfully delivered (`orderStatus: "delivered"`). Unverified review attempts return a `400 Bad Request`.
-3. **Automated Transaction Notifications**:
-   - Integrated async email confirmations on checkout completion.
-   - Integrated async email alerts to notify customers of order status updates (e.g. `processing` ➔ `shipped` ➔ `delivered` ➔ `cancelled`).
-4. **Security Hardening**:
-   - Helmet & CORS configuration.
-   - Rate limiting on authentication APIs to prevent brute force.
-   - NoSQL injection prevention via inputs sanitization.
-   - Winston logger piping HTTP requests to local log cabinets.
-   - JWT Access + HttpOnly Cookie Refresh token rotation with reuse detection (revokes all active sessions if an old refresh token is reused).
-5. **Multi-Store Fulfillment**: A mixed-store checkout creates one linked order per seller. Shipping, tax, and redeemed loyalty points are allocated proportionally, with rounding remainder assigned deterministically so the child-order totals equal the checkout total. The order API returns both `orders` and the first-order `order` field for compatibility.
-
----
-
-## 🎨 Frontend Redesign & UX Improvements
-
-1. **Dynamic Hero Carousel**: Replaced static imagery with an interactive, animated carousel featuring private drops and seasonal collections with Framer Motion, manual indicators, and auto-play.
-2. **Flash Sales Countdown & Deals**: Added a conversion-focused deals section showing discounted products (`comparePrice > price`) with a real-time countdown timer, stock availability bars, and claim actions.
-3. **Personalized Recommendations**: Added a section based on local browser history (`localStorage`) displaying the user's recently viewed products, and trending fallbacks for new users.
-4. **Interactive Hover Zoom**: Implemented a smooth hover-zoom magnifying effect on the main product details page.
-5. **Silent Re-Authentication (RTK Query Interceptor)**: Added a custom `baseQueryWithReauth` middleware wrapper. When an access token expires (returning a `401`), the app automatically rotates the token in the background and retries the failed request transparently.
-6. **New Authentication Pages**: Created Next.js pages for:
-   - `/forgot-password`: Recover credentials via email.
-   - `/reset-password`: Enter new passwords securely with reset tokens.
-   - `/verify-email`: Capture URL verification tokens and validate profiles.
-
----
-
-## ⚙️ Setup & Development Guide
-
-### Prerequisites
-- Node.js (v18+)
-- MongoDB (Local instance or Atlas connection string)
-- Gmail SMTP app password (for Nodemailer)
-- Cloudinary credentials (for image hosting)
-
-### 1. Backend Setup
-1. Navigate to `/Back` and install dependencies:
-   ```bash
-   cd Back
-   npm install
-   ```
-2. Configure `.env` variables:
-   ```env
-   PORT=5000
-   MONGO_URI=mongodb://localhost:27017/premium-ecommerce
-   JWT_ACCESS_SECRET=your_access_token_secret
-   JWT_REFRESH_SECRET=your_refresh_token_secret
-   CLOUDINARY_NAME=your_cloudinary_name
-   API_KEY=your_cloudinary_api_key
-   API_SECRET_KEY=your_cloudinary_api_secret
-   EMAIL_NAME=your_email@gmail.com
-   EMAIL_APP_PASS=your_gmail_app_password
-   EMAIL_HOST=smtp.gmail.com
-   EMAIL_PORT=465
-   EMAIL_SECURE=true
-   FRONTEND_ORIGIN=http://localhost:3000
-   ```
-3. Run in development mode:
-   ```bash
-   npm run dev
-   ```
-
-### 2. Frontend Setup
-1. Navigate to `/front` and install dependencies:
-   ```bash
-   cd ../front
-   npm install
-   ```
-2. Configure `.env.local` variables:
-   ```env
-   NEXT_PUBLIC_API_URL=http://localhost:5000/api
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
-   ```
-3. Run Next.js in development mode:
-   ```bash
-   npm run dev
-   ```
-
-### 3. Vercel Production Configuration
-
-Deploy the backend and frontend as separate Vercel projects:
-
-- Set the backend project's Root Directory to `Back`; its `vercel.json` routes API and health requests to the Express app.
-- Set the frontend project's Root Directory to `front`.
-- Configure these environment variables in the backend project:
-  - `MONGO_URI`: production MongoDB connection string.
-  - `FRONTEND_ORIGIN`: public HTTPS frontend origin, without a path. Multiple allowed origins may be comma-separated.
-- Configure these environment variables in the frontend project:
-  - `NEXT_PUBLIC_API_URL`: public HTTPS backend URL, preferably ending in `/api`.
-  - `NEXT_PUBLIC_SITE_URL`: public HTTPS frontend origin, without a path.
-
-The frontend build rejects missing or non-public production URLs. The backend health endpoints (`/health` and `/api/health`) verify MongoDB connectivity and return `503` when the database is unavailable. Confirm the MongoDB provider's network access rules permit the deployed backend to connect; do not commit connection strings or widen database access unnecessarily.
-
-The repository cannot verify Vercel project/root-directory settings, deployment status, environment variable values, or MongoDB network access. If a Vercel domain still returns a platform-level `404`, verify that the domain is attached to the project using the expected repository and Root Directory, then redeploy.
-
-### 4. Docker Compose Setup
-To spin up the entire stack (Database + Backend + Frontend) in containerized environments:
-```bash
-docker-compose up --build
+```powershell
+cd Back
+Copy-Item .env.example .env
+npm install
+npm run dev
 ```
 
-### 5. Existing MongoDB inventory reservations
+Set `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `FRONTEND_ORIGIN` in `Back/.env`. Optional Cloudinary and SMTP settings enable uploads and email.
 
-The backend releases expired reservations transactionally; MongoDB TTL deletion must not remove reservation records first. Before deploying this change to an existing database, reconcile `WarehouseInventory.reservedStock` against its reservation records, then manually replace the old `stockreservations` indexes:
+### 2. Configure the frontend
 
-```javascript
-db.stockreservations.dropIndex("expiresAt_1")
-db.stockreservations.dropIndex("cartId_1_sku_1")
-db.stockreservations.createIndex({ expiresAt: 1 })
-db.stockreservations.createIndex(
-  { cartId: 1, sku: 1, warehouse: 1 },
-  { unique: true }
-)
+In a second terminal:
+
+```powershell
+cd front
+Copy-Item .env.example .env.local
+npm install
+npm run dev
 ```
 
-Do not run this as an automatic startup migration. Existing TTL indexes may already have deleted expired reservation records without releasing their reserved stock, so reconcile inventory before changing indexes. New installations create the non-TTL expiry index and the compound reservation key from the model.
+The frontend uses `http://localhost:3000` and expects the API at `http://localhost:5000/api`.
 
----
+### 3. Open the application
 
-## 🧪 Verification & Tests
+- Frontend: `http://localhost:3000`
+- API: `http://localhost:5000`
+- Swagger UI: `http://localhost:5000/api-docs`
+- OpenAPI JSON: `http://localhost:5000/api-docs/swagger.json`
+- Health check: `http://localhost:5000/health`
 
-### Backend Tests
-Execute unit and API integration tests:
-```bash
+## Docker Compose
+
+Create `Back/.env` from `Back/.env.example`, then start the stack:
+
+```powershell
+docker compose up --build
+```
+
+Docker starts:
+
+- MongoDB on the internal Compose network at `mongodb:27017`
+- Redis at `localhost:6379`
+- API at `http://localhost:5000`
+- Frontend at `http://localhost:3000`
+
+Useful commands:
+
+```powershell
+docker compose ps
+docker compose logs -f backend
+docker compose down
+docker compose down -v
+```
+
+The final `down -v` command removes MongoDB and Redis volumes and deletes their persistent data.
+
+## Environment variables
+
+### Backend
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `JWT_ACCESS_SECRET` | Yes | Signing key for short-lived access tokens |
+| `JWT_REFRESH_SECRET` | Yes | Signing key for refresh tokens |
+| `FRONTEND_ORIGIN` | Yes | Allowed frontend origin(s), comma-separated |
+| `PORT` | No | API port; defaults to `5000` |
+| `API_PUBLIC_URL` | No | Public API URL shown in Swagger |
+| `CLOUDINARY_NAME` | Uploads | Cloudinary cloud name |
+| `API_KEY` | Uploads | Cloudinary API key |
+| `API_SECRET_KEY` | Uploads | Cloudinary API secret |
+| `EMAIL_NAME` / `EMAIL_USER` | Email | SMTP account/user |
+| `EMAIL_APP_PASS` / `EMAIL_PASSWORD` | Email | SMTP password or app password |
+| `EMAIL_HOST` | No | SMTP host; defaults to Gmail |
+| `EMAIL_PORT` | No | SMTP port; defaults to `465` |
+| `EMAIL_SECURE` | No | Whether SMTP uses implicit TLS |
+| `PAYMENT_WEBHOOK_SECRET` | Webhooks | Shared webhook verification secret |
+
+### Frontend
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | Yes | API URL including `/api` |
+| `NEXT_PUBLIC_SOCKET_URL` | No | Socket.IO server URL |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Public frontend URL |
+
+Never commit real secrets. Rotate any credentials that have already been committed or shared.
+
+## Swagger and API authentication
+
+Swagger reads route JSDoc annotations under `Back/Routers/` and serves the generated OpenAPI 3 document.
+
+Protected endpoints use a bearer access token:
+
+```http
+Authorization: Bearer <access-token>
+```
+
+Login at `POST /api/auth/login` to obtain an access token. Refresh tokens are stored by the API in an HttpOnly cookie.
+
+## Testing
+
+Backend tests:
+
+```powershell
 cd Back
 npm test
 ```
 
-### Frontend Build
-Compile the Next.js production bundle:
-```bash
+Frontend production build:
+
+```powershell
 cd front
 npm run build
 ```
+
+## MongoDB replica-set migration note
+
+The Docker setup starts MongoDB as a `rs0` replica set. Existing databases should not use the automatic Docker initialization for transactions or migrations unless they have been backed up and tested.
+
+Before changing inventory reservation indexes on an existing database, reconcile reserved stock and replace old indexes manually. New installations create the required non-TTL expiry index and compound reservation key through Mongoose.

@@ -1,5 +1,8 @@
 const swaggerJsdoc = require('swagger-jsdoc');
 const swaggerUi   = require('swagger-ui-express');
+const path = require('path');
+
+const localServerUrl = process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`;
 
 const options = {
   definition: {
@@ -31,9 +34,34 @@ Refresh tokens are stored in an **HttpOnly cookie** automatically set on login.
         url: 'https://opensource.org/licenses/ISC',
       },
     },
+    paths: {
+      '/health': {
+        get: {
+          tags: ['Health'],
+          summary: 'Check API and MongoDB health',
+          responses: {
+            200: {
+              description: 'The API and MongoDB are available',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/HealthResponse' },
+                },
+              },
+            },
+            503: {
+              description: 'The API is running but MongoDB is unavailable',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/HealthResponse' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     servers: [
-      { url: 'http://localhost:5000', description: 'Local Development Server' },
-      { url: 'https://api.shoppremium.com', description: 'Production Server' },
+      { url: localServerUrl, description: 'Configured API server' },
     ],
     tags: [
       { name: 'Auth',         description: 'Registration, login, token refresh, OTP, 2FA, social login' },
@@ -54,6 +82,10 @@ Refresh tokens are stored in an **HttpOnly cookie** automatically set on login.
       { name: 'Testimonials', description: 'Homepage testimonials — create, moderate, delete' },
       { name: 'Upload',       description: 'Cloudinary image upload endpoint' },
       { name: 'Currency',     description: 'Real-time exchange rates (EGP, USD, EUR)' },
+      { name: 'Loyalty',      description: 'Customer loyalty wallet and transactions' },
+      { name: 'Inventory',    description: 'Warehouses, stock adjustments, reservations, and turnover reports' },
+      { name: 'Notifications', description: 'Broadcast and user notification management' },
+      { name: 'Health', description: 'Service and database readiness checks' },
     ],
     components: {
       securitySchemes: {
@@ -71,6 +103,17 @@ Refresh tokens are stored in an **HttpOnly cookie** automatically set on login.
         },
       },
       schemas: {
+
+        HealthResponse: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean', example: true },
+            server: { type: 'string', example: 'running' },
+            database: { type: 'string', example: 'connected' },
+            readyState: { type: 'integer', example: 1 },
+            uptime: { type: 'number', example: 123.45 },
+          },
+        },
 
         /* ─── Shared wrappers ─────────────────────────────────────────── */
         SuccessResponse: {
@@ -639,7 +682,7 @@ Refresh tokens are stored in an **HttpOnly cookie** automatically set on login.
       },
     },
   },
-  apis: ['./Routers/*.js'],
+  apis: [path.join(__dirname, 'Routers', '*.js').replace(/\\/g, '/')],
 };
 
 const specs = swaggerJsdoc(options);
